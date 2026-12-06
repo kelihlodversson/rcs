@@ -72,7 +72,7 @@ jobs:
         with:
           repository: kelihlodversson/pTOS
           # pTOS #1110 native AES redraw scopes and EmuDesk integration.
-          ref: 809c5ea6b30140c0c8b56812beefc45e9064d1e1
+          ref: a4b4329d5cfe942358e05ad992ae3aaad2608ef1
           path: build/ptos
           submodules: recursive
       - name: Install build dependencies
