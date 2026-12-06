@@ -71,8 +71,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: kelihlodversson/pTOS
-          # Typed mt-only libaes and caller-owned GEMlib bindings (pTOS#955).
-          ref: 41e77f9d8bd1215207c511ebb318ada3eb1d6018
+          # Verified pTOS #1110 integration revision with the shared pt/libc runtime.
+          ref: db4803776e541b40c85af76a0b62891867e6731b
           path: build/ptos
           submodules: recursive
       - name: Install build dependencies
@@ -80,20 +80,14 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y gcc binutils rsync qemu-system-x86 ovmf mtools dosfstools
           pip3 install kconfiglib
+      - name: Install the pTOS x32 SDK
+        working-directory: build/ptos
+        run: bash tools/install-ptos-toolchain.sh x86_64 --release
       - name: Build the pTOS shared runtime
         working-directory: build/ptos
         run: |
-          make pc-x86_64-desktop-tests-builtin-cli_defconfig
-          CONFIG_= python3 - <<'PY'
-          import kconfiglib
-          config = kconfiglib.Kconfig()
-          config.load_config()
-          config.syms['CONF_WITH_ELF_SHARED'].set_value(2)
-          config.syms['CONF_WITH_LIBAES'].set_value(2)
-          config.write_config()
-          PY
-          make CROSS_COMPILE= -j4
-          make CROSS_COMPILE= -j4 x32-desktop-test
+          make pc-x86_64-desktop-tests_defconfig
+          make -j4 all x32-desktop-test x32-vdi
       - name: Build RCS
         run: make -j4 x32 PTOS=build/ptos
       - name: Check shared library dependencies
@@ -101,8 +95,8 @@ jobs:
           readelf -h build/x32/RCS.PRG | grep 'ELF32'
           readelf -l build/x32/RCS.PRG | grep '/GEMSYS/LIB/X32/LD.SO'
           readelf -d build/x32/RCS.PRG | grep 'Shared library: \[libaes.so\]'
-          readelf -d build/x32/RCS.PRG | grep 'Shared library: \[libptos.so\]'
-      - name: Open, edit, save and reload on EmultiDesk
+          readelf -d build/x32/RCS.PRG | grep 'Shared library: \[libc\.so\]'
+      - name: Open, edit, save and reload on EmuDesk
         run: |
           python3 tests/emulator/x32.py --ptos build/ptos \
             --ovmf-code /usr/share/OVMF/OVMF_CODE_4M.fd \

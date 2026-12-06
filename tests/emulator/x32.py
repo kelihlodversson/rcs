@@ -2,7 +2,7 @@
 """Open, edit, save and reload RCS on the resident libaes desktop.
 
 Reuses the pinned pTOS desktop test's PS/2 driver and raw FAT disk fixture.
-Requires its desktop-tests configuration with embedded console and libaes.
+Requires its desktop-tests configuration with shared libaes.
 """
 import argparse
 import importlib.util
@@ -29,7 +29,6 @@ def main():
     args = parser.parse_args()
     args.ptos = args.ptos.resolve()
     args.output = args.output.resolve()
-    args.embedded_console = True
     spec = importlib.util.spec_from_file_location(
         "ptos_desktop", args.ptos / "tests/x32_desktop/run.py")
     desktop = importlib.util.module_from_spec(spec)
@@ -101,8 +100,14 @@ def main():
         guest.key("ctrl-q")
         text = guest.wait(r"x32 desktop CH_EXIT \d+ 0000", regex=True)
         assert "process fault:" not in text, text[-3000:]
-        guest.process.terminate()
-        guest.process.wait(timeout=5)
+        # Let the desktop flush and unmount the guest FAT volume before
+        # reading the saved resources with mtools.
+        guest.move(85, 8)
+        time.sleep(0.3)
+        guest.move(100, 252)
+        guest.click()
+        guest.wait("x32 desktop shutdown poweroff", timeout=35, allow_exit=True)
+        assert guest.process.wait(timeout=10) == 0
         for name in ("ROUND.RSC", "RESULT.RSC", "RESULT.DFN"):
             original_run(["mcopy", "-o", "-i", str(guest.root / "system.img") +
                           "@@1048576", "::" + name, str(args.output / name)], check=True)
