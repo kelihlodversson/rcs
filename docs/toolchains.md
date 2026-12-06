@@ -40,33 +40,32 @@ the external desktop enabled. The x32 RCS target uses the matching shared
 pt/libc headers, CRT and runtime.
 
     make -C /path/to/pTOS pc-x86_64-desktop_defconfig
-    make -C /path/to/pTOS -j4 all x32-vdi
+    make -C /path/to/pTOS -j4 all
     make -j4 x32 PTOS=/path/to/pTOS
 
 `X32_CROSS_COMPILE` selects the SDK prefix and defaults to
-`x86_64-unknown-ptos-elfx32-`. `X32_CC` and `X32_OBJCOPY` override the
-compiler and objcopy. The pTOS build must provide `obj/pt-libc-build`,
-`obj/libaes/libaes.so`, `obj/gemlib/libgem.a` and
-`obj/x32/libptos-vdi.a`.
+`x86_64-unknown-ptos-elfx32-`. `X32_CC` overrides the compiler. The pTOS
+build must provide `obj/pt-libc-build`, `obj/libaes/libaes.so`,
+`obj/libvdi/libvdi.so` and `obj/gemlib/libgem.a`.
 
 Copy `build/x32/RCS.PRG`, `RCS.RSC`, `RCSLOW.RSC` and the two `.DFN` files
 into one folder on the guest drive. Install the pTOS build's
 `obj/ldso/runtime/GEMSYS` directory on that drive. Launch RCS from EmuDesk.
 The ELF interpreter is `/GEMSYS/LIB/X32/LD.SO`; AES calls resolve to
-`libaes.so` and the shared CRT uses `libc.so`.
+`libaes.so`, VDI calls resolve to `libvdi.so`, and the shared CRT uses
+`libc.so`.
 
 The application uses the same GEMlib headers and AES APIs as the other
-targets. The VDI wrappers use GEMlib's portable parameter marshalling. A
-small adapter converts its control words to pTOS's typed native VDI layout;
-objcopy gives the native archive's `vdi` entry a private name so both
-bindings can coexist. Resource disk conversion is the existing `rcsdisk.c`
+targets. The VDI wrappers use GEMlib's portable parameter marshalling.
+The x32 startup selects libaes's CDIS workstation before opening windows.
+Resource disk conversion is the existing `rcsdisk.c`
 code, including native structure alignment and big-endian image words.
 
 The GUI regression uses the same pTOS build's desktop test harness (its
 `pc-x86_64-desktop-tests_defconfig`). It requires QEMU, OVMF, mtools and dosfstools:
 
     make -C /path/to/pTOS pc-x86_64-desktop-tests_defconfig
-    make -C /path/to/pTOS -j4 all x32-desktop-test x32-vdi
+    make -C /path/to/pTOS -j4 all x32-desktop-test
     python3 tests/emulator/x32.py --ptos /path/to/pTOS \
         --ovmf-code /path/to/OVMF_CODE_4M.fd --ovmf-vars /path/to/OVMF_VARS_4M.fd
 

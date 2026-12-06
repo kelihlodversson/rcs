@@ -21,6 +21,10 @@
 #include "rcsvdi.h"
 #include "rcsinit.h"
 
+#ifdef RCS_PTOS_X32
+short rcs_surface_workstation(void);
+#endif
+
 
 #define		DEBUG 0
 
@@ -192,6 +196,10 @@ short rcs_init(void)
 		return (5);
 	else
 	{
+#ifdef RCS_PTOS_X32
+		if (!rcs_surface_workstation())
+			return (4);
+#endif
 		hard_drive = (Drvmap() > 3); /* assume, if drives > B: exist, we have harddisk */
 		shel_read(cmd, tail);
 

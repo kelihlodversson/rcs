@@ -71,8 +71,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: kelihlodversson/pTOS
-          # Verified pTOS #1110 integration revision with the shared pt/libc runtime.
-          ref: 5c9434b18ebcc135e81705c3ce7a03cd83ca3562
+          # pTOS #1110 native AES redraw scopes and EmuDesk integration.
+          ref: 809c5ea6b30140c0c8b56812beefc45e9064d1e1
           path: build/ptos
           submodules: recursive
       - name: Install build dependencies
@@ -87,7 +87,7 @@ jobs:
         working-directory: build/ptos
         run: |
           make pc-x86_64-desktop-tests_defconfig
-          make -j4 all x32-desktop-test x32-vdi
+          make -j4 all x32-desktop-test
       - name: Build RCS
         run: make -j4 x32 PTOS=build/ptos
       - name: Check shared library dependencies
@@ -95,6 +95,7 @@ jobs:
           readelf -h build/x32/RCS.PRG | grep 'ELF32'
           readelf -l build/x32/RCS.PRG | grep '/GEMSYS/LIB/X32/LD.SO'
           readelf -d build/x32/RCS.PRG | grep 'Shared library: \[libaes.so\]'
+          readelf -d build/x32/RCS.PRG | grep 'Shared library: \[libvdi.so\]'
           readelf -d build/x32/RCS.PRG | grep 'Shared library: \[libc\.so\]'
       - name: Open, edit, save and reload on EmuDesk
         run: |
