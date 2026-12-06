@@ -72,7 +72,7 @@ jobs:
         with:
           repository: kelihlodversson/pTOS
           # Verified pTOS #1110 integration revision with the shared pt/libc runtime.
-          ref: 0e249fd45a7ad1235b8ed284521d35177995ee57
+          ref: 5c9434b18ebcc135e81705c3ce7a03cd83ca3562
           path: build/ptos
           submodules: recursive
       - name: Install build dependencies
