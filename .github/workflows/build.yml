@@ -72,7 +72,7 @@ jobs:
         with:
           repository: kelihlodversson/pTOS
           # pTOS #1110 with the legacy kernel renderer removed.
-          ref: 58d063d2d4477f4e4a83161134f360d5e38dd744
+          ref: 6bd20ba797b8aa780e9c01c708d206f7a1aa1108
           path: build/ptos
           submodules: recursive
       - name: Install build dependencies
