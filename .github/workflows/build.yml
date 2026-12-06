@@ -71,8 +71,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: kelihlodversson/pTOS
-          # pTOS #1110 native AES redraw scopes and EmuDesk integration.
-          ref: 3985050a212bb99fdf18eef5736fb91f34ca8fd7
+          # pTOS #1110 with the legacy kernel renderer removed.
+          ref: 58d063d2d4477f4e4a83161134f360d5e38dd744
           path: build/ptos
           submodules: recursive
       - name: Install build dependencies
