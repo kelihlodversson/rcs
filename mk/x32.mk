@@ -41,6 +41,12 @@ build/x32/%.o: %.c $(GEMLIB_H)
 	$(X32_CC) $(X32_CFLAGS) -c $< -o $@
 
 build/x32/$(PRG_NAME): $(X32_OBJ) $(X32_VDI_OBJ) build/x32/lib/libptos-vdi.a     $(X32_LIBC_CRT) $(X32_LIBC_DIR)/libc.so $(PTOS)/obj/libaes/libaes.so $(PTOS)/obj/gemlib/libgem.a
-	$(X32_CC) -mx32 -nostdlib -no-pie 	    -Wl,--hash-style=sysv,-z,now,-z,noexecstack,-e,_start 	    -Wl,--dynamic-linker,/GEMSYS/LIB/X32/LD.SO,-Ttext-segment=0x400000 	    $(X32_LIBC_CRT) $(X32_OBJ) $(X32_VDI_OBJ) 	    $(PTOS)/obj/gemlib/libgem.a -L$(PTOS)/obj/libaes -laes 	    build/x32/lib/libptos-vdi.a -L$(X32_LIBC_DIR) -lc 	    -Wl,-rpath-link,$(X32_CMPT_DIR) -lgcc -o $@
+	$(X32_CC) -mx32 -nostdlib -no-pie \
+	    -Wl,--hash-style=sysv,-z,now,-z,noexecstack,-e,_start \
+	    -Wl,--dynamic-linker,/GEMSYS/LIB/X32/LD.SO,-Ttext-segment=0x400000 \
+	    $(X32_LIBC_CRT) $(X32_OBJ) $(X32_VDI_OBJ) \
+	    $(PTOS)/obj/gemlib/libgem.a -L$(PTOS)/obj/libaes -laes \
+	    build/x32/lib/libptos-vdi.a -L$(X32_LIBC_DIR) -lc \
+	    -Wl,-rpath-link,$(X32_CMPT_DIR):$(PTOS)/obj/libvdi:$(PTOS)/obj/ldso -lgcc -o $@
 
 -include $(X32_OBJ:.o=.d) $(X32_VDI_OBJ:.o=.d)
