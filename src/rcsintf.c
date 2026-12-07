@@ -471,18 +471,44 @@ void clr_title(void)
 	wind_set_str(rcs_view, WF_NAME, &rcs_title[0]);
 }
 
+void set_tool_hover(short obj)
+{
+	short	previous = rcs_hot;
+#ifdef RCS_PTOS_X32
+	GRECT	dirty;
+#endif
+
+	if (previous == obj)
+		return;
+	rcs_hot = obj;
+#ifdef RCS_PTOS_X32
+	if (previous != NIL)
+	{
+		objc_xywh(ad_tools, previous, &dirty);
+		do_redraw(rcs_view, &dirty, ad_tools, &tools);
+	}
+	if (obj != NIL)
+	{
+		objc_xywh(ad_tools, obj, &dirty);
+		do_redraw(rcs_view, &dirty, ad_tools, &tools);
+	}
+#else
+	if (previous != NIL)
+		invert_obj(ad_tools, previous, &tools);
+	if (obj != NIL)
+		invert_obj(ad_tools, obj, &tools);
+#endif
+}
+
 void hot_off(void)
 {
-	if (rcs_hot != NIL)
+	if (iconedit_flag)
 	{
-		if(iconedit_flag)
+		if (rcs_hot != NIL)
 			invert_obj(ad_itool, rcs_hot, &itool);
-		else
-		{
-			invert_obj(ad_tools, rcs_hot, &tools);
-			rcs_hot = NIL;
-		}
 	}
+	else
+		set_tool_hover(NIL);
 }
 
 void wait_tools(void)
@@ -706,13 +732,7 @@ void hot_dragbox(GRECT *p, GRECT *pc, short *mx, short *my, short hot)
 		if (hot)
 		{
 			over_obj = objc_find((OBJECT  *)ad_tools, ROOT, NIL, *mx, *my);
-			if (over_obj != CLIPBORD && over_obj != TRASHCAN)
-				hot_off();
-			else if (over_obj != rcs_hot)
-			{
-				hot_off();
-				invert_obj(ad_tools, rcs_hot = over_obj,&tools);
-			}
+			set_tool_hover(over_obj == CLIPBORD || over_obj == TRASHCAN ? over_obj : NIL);
 		}
 	} while (down);
 

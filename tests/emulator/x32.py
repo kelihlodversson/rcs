@@ -44,6 +44,12 @@ def check_drawing_scopes(guest):
     # The selected icon enables the foreground colour tool. Sample the
     # popup away from the mouse pointer.
     select_fixture_icon(guest)
+    hover_area = (30, 94, 44, 104)
+    before = screen_region(guest, "before-hover", *hover_area)
+    guest.move(24, 110)
+    assert screen_region(guest, "hover", *hover_area) != before, "RCS toolbar hover is missing"
+    guest.move(152, 242)
+    assert screen_region(guest, "after-hover", *hover_area) == before, "RCS toolbar hover was not cleared"
     guest.move(24, 110)
     popup_area = (52, 128, 104, 199)
     before = screen_region(guest, "before-palette", *popup_area)

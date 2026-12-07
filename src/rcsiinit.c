@@ -505,14 +505,14 @@ void icon_edit(void)
 	short	iterm_type;
 
 #ifdef RCS_PTOS_X32
-	if (!rcs_icon_begin(rcs_view))
+	if (!rcs_window_begin(rcs_view))
 		return;
 #else
 	wind_update(BEG_UPDATE);
 #endif
 	iterm_type = iconinit();
 #ifdef RCS_PTOS_X32
-	rcs_icon_end();
+	rcs_window_end();
 #else
 	wind_update(END_UPDATE);
 #endif

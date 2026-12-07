@@ -1458,7 +1458,7 @@ void iconmain(void)
 		wind_update(true);
 
 #ifdef RCS_PTOS_X32
-		if (!rcs_icon_begin(rcs_view))
+		if (!rcs_window_begin(rcs_view))
 			continue;
 #endif
 		if (ev_which & MU_MESAG)
@@ -1519,7 +1519,7 @@ void iconmain(void)
 				done = hndl_keybd(kreturn);
 		} /* if KEYBD */
 #ifdef RCS_PTOS_X32
-		rcs_icon_end();
+		rcs_window_end();
 #endif
 	} /* while */
 } 
