@@ -31,6 +31,10 @@ extern	void	wait_tools(void);
 extern	void	wait_obj(long tree, short obj);
 extern	short	pane_find(long *tree, short *obj, short mx, short my);
 extern	short	hndl_pop(short obj, short itool);
+#ifdef RCS_PTOS_X32
+extern	short	rcs_xor_begin(short x, short y, short w, short h);
+extern	void	rcs_xor_end(void);
+#endif
 extern	void	hot_dragbox(GRECT *p, GRECT *pc, short *mx, short *my, short hot);
 extern	void	clamp_rubbox(short x, short y, short wlow, short hlow, short whigh, short hhigh,
 	long ahigh, short *w, short *h, GRECT *bound);

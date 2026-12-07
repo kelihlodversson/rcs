@@ -18,6 +18,52 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def screen_region(guest, name, left, top, right, bottom):
+    guest.screenshot(name)
+    with (guest.output / (name + ".ppm")).open("rb") as frame:
+        assert frame.readline().strip() == b"P6"
+        width, height = map(int, frame.readline().split())
+        assert frame.readline().strip() == b"255"
+        pixels = frame.read()
+    assert 0 <= left < right <= width and 0 <= top < bottom <= height
+    assert len(pixels) == width * height * 3
+    return b"".join(pixels[(y * width + left) * 3:(y * width + right) * 3]
+                    for y in range(top, bottom))
+
+
+def check_drawing_scopes(guest):
+    # Edit the FILEPBX tree and select its first icon, which enables the
+    # foreground colour tool. Sample across the popup, away from the mouse.
+    guest.move(234, 55)
+    guest.double_click()
+    time.sleep(0.5)
+    guest.move(210, 68)
+    guest.click()
+    guest.move(24, 110)
+    popup_area = (52, 128, 104, 199)
+    before = screen_region(guest, "before-palette", *popup_area)
+    guest.click()
+    guest.move(115, 150)
+    assert screen_region(guest, "palette", *popup_area) != before, "RCS colour popup is missing"
+    guest.move(670, 400)
+    guest.click()
+    assert screen_region(guest, "after-palette", *popup_area) == before, "RCS colour popup was not removed"
+
+    # The left edge of the translated icon outline is away from the cursor.
+    # Hold the press through GEM's double-click interval before moving.
+    drag_area = (460, 208, 476, 236)
+    before = screen_region(guest, "before-drag", *drag_area)
+    guest.move(210, 68)
+    guest.command("mouse_button 1")
+    time.sleep(0.9)
+    guest.move(480, 220)
+    assert screen_region(guest, "drag", *drag_area) != before, "RCS drag outline is missing"
+    guest.move(210, 68)
+    guest.command("mouse_button 0")
+    assert screen_region(guest, "after-drag", *drag_area) == before, "RCS drag outline was not removed"
+    guest.key("ctrl-c")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ptos", type=Path, required=True)
@@ -80,6 +126,7 @@ def main():
         time.sleep(1)
         selection("RCS.RSC")
         guest.screenshot("loaded")
+        check_drawing_scopes(guest)
         guest.key("ctrl-m")
         time.sleep(1)
         selection("ROUND.RSC")
@@ -116,7 +163,7 @@ def main():
         edited = (args.output / "RESULT.RSC").read_bytes()
         assert struct.unpack_from(">H", edited, 22)[0] == struct.unpack_from(">H", golden, 22)[0] - 1
         assert struct.unpack_from(">H", edited, 20)[0] < struct.unpack_from(">H", golden, 20)[0]
-        print("RCS x32: load, golden round trip, edit, save, reload and clean exit passed")
+        print("RCS x32: load, popup, drag, golden round trip, edit, save, reload and clean exit passed")
     finally:
         guest.close()
 
