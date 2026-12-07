@@ -400,7 +400,6 @@ static short iconinit(void)
 {		
 	long	tree;
 
-	wind_update( true );
 	iconedit_flag = true;
 	save_tree = ad_view;				
 	save_obj = rcs_sel[0];
@@ -493,7 +492,6 @@ static short iconinit(void)
 						invert_obj(ad_itool, rcs_hot = DOTBOX, &itool);
 						pen_on = FCLORBOX;
 						invert_obj(ad_itool, pen_on, &itool);
-						wind_update(false);
 						return(0);
 					}
 				}
@@ -506,7 +504,18 @@ void icon_edit(void)
 {	      	   
 	short	iterm_type;
 
+#ifdef RCS_PTOS_X32
+	if (!rcs_icon_begin(rcs_view))
+		return;
+#else
+	wind_update(BEG_UPDATE);
+#endif
 	iterm_type = iconinit();
+#ifdef RCS_PTOS_X32
+	rcs_icon_end();
+#else
+	wind_update(END_UPDATE);
+#endif
 	if ( !iterm_type )
 		iconmain();
 	iconterm(iterm_type);

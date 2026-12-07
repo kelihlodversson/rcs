@@ -31,14 +31,19 @@ def screen_region(guest, name, left, top, right, bottom):
                     for y in range(top, bottom))
 
 
-def check_drawing_scopes(guest):
-    # Edit the FILEPBX tree and select its first icon, which enables the
-    # foreground colour tool. Sample across the popup, away from the mouse.
+def select_fixture_icon(guest):
+    # FILEPBX is the third tree in the unmodified RCS resource.
     guest.move(234, 55)
     guest.double_click()
     time.sleep(0.5)
     guest.move(210, 68)
     guest.click()
+
+
+def check_drawing_scopes(guest):
+    # The selected icon enables the foreground colour tool. Sample the
+    # popup away from the mouse pointer.
+    select_fixture_icon(guest)
     guest.move(24, 110)
     popup_area = (52, 128, 104, 199)
     before = screen_region(guest, "before-palette", *popup_area)
@@ -62,6 +67,41 @@ def check_drawing_scopes(guest):
     guest.command("mouse_button 0")
     assert screen_region(guest, "after-drag", *drag_area) == before, "RCS drag outline was not removed"
     guest.key("ctrl-c")
+
+
+def check_icon_editor(guest, selection):
+    def open_editor():
+        select_fixture_icon(guest)
+        guest.key("alt-e")
+        time.sleep(0.8)
+        guest.move(570, 260)
+
+    def close_editor():
+        guest.key("ctrl-c")
+        guest.key("ctrl-c")
+
+    # The pencil edits an initially white tile in the magnifier. Verify
+    # one real icon pixel in the small Data preview as well.
+    tile = (145, 131, 153, 139)
+    pixel = (278, 625, 279, 626)
+    open_editor()
+    assert screen_region(guest, "before-pencil", *tile) == b"\xff" * 192
+    guest.move(150, 131)
+    guest.click()
+    guest.move(570, 260)
+    assert screen_region(guest, "after-pencil", *tile) == b"\x00" * 192, "RCS pencil tile stayed white"
+    assert screen_region(guest, "after-pencil-preview", *pixel) == b"\x00" * 3, "RCS icon data stayed white"
+    close_editor()
+
+    guest.key("ctrl-m")
+    time.sleep(1)
+    selection("PIXEL.RSC")
+    guest.key("ctrl-o")
+    time.sleep(1)
+    selection("PIXEL.RSC")
+    open_editor()
+    assert screen_region(guest, "reopened-pencil", *tile) == b"\x00" * 192, "RCS icon edit did not survive reopen"
+    close_editor()
 
 
 def main():
@@ -144,6 +184,10 @@ def main():
         time.sleep(1)
         selection("RESULT.RSC")
         guest.screenshot("reloaded")
+        guest.key("ctrl-o")
+        time.sleep(1)
+        selection("RCS.RSC")
+        check_icon_editor(guest, selection)
         guest.key("ctrl-q")
         text = guest.wait(r"x32 desktop CH_EXIT \d+ 0000", regex=True)
         assert "process fault:" not in text, text[-3000:]
@@ -163,7 +207,7 @@ def main():
         edited = (args.output / "RESULT.RSC").read_bytes()
         assert struct.unpack_from(">H", edited, 22)[0] == struct.unpack_from(">H", golden, 22)[0] - 1
         assert struct.unpack_from(">H", edited, 20)[0] < struct.unpack_from(">H", golden, 20)[0]
-        print("RCS x32: load, popup, drag, golden round trip, edit, save, reload and clean exit passed")
+        print("RCS x32: load, popup, drag, icon edit, golden round trip, save, reload and clean exit passed")
     finally:
         guest.close()
 

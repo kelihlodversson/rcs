@@ -25,7 +25,7 @@ static unsigned short *row(const MFDB *m, short y)
 	return (unsigned short *)m->fd_addr + (long)y * m->fd_wdwidth;
 }
 
-static short getbit(const MFDB *m, short x, short y)
+short mono_pixel(const MFDB *m, short x, short y)
 {
 	return (row(m, y)[x >> 4] >> (15 - (x & 15))) & 1;
 }
@@ -74,8 +74,8 @@ void mono_rop(short mode, GRECT *sa, MFDB *s, GRECT *da, MFDB *d)
 	for (y = 0; y < h; y++)
 		for (x = 0; x < w; x++)
 			putbit(d, da->g_x + x, da->g_y + y, rop(mode,
-				s ? getbit(s, sa->g_x + x, sa->g_y + y) : 0,
-				getbit(d, da->g_x + x, da->g_y + y)));
+				s ? mono_pixel(s, sa->g_x + x, sa->g_y + y) : 0,
+				mono_pixel(d, da->g_x + x, da->g_y + y)));
 }
 
 static short sig_pel[16], sig_idx[16];

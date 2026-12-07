@@ -34,6 +34,8 @@ extern	short	hndl_pop(short obj, short itool);
 #ifdef RCS_PTOS_X32
 extern	short	rcs_xor_begin(short x, short y, short w, short h);
 extern	void	rcs_xor_end(void);
+extern	short	rcs_icon_begin(short window);
+extern	void	rcs_icon_end(void);
 #endif
 extern	void	hot_dragbox(GRECT *p, GRECT *pc, short *mx, short *my, short hot);
 extern	void	clamp_rubbox(short x, short y, short wlow, short hlow, short whigh, short hhigh,
