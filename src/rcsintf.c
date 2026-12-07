@@ -471,18 +471,44 @@ void clr_title(void)
 	wind_set_str(rcs_view, WF_NAME, &rcs_title[0]);
 }
 
+void set_tool_hover(short obj)
+{
+	short	previous = rcs_hot;
+#ifdef RCS_PTOS_X32
+	GRECT	dirty;
+#endif
+
+	if (previous == obj)
+		return;
+	rcs_hot = obj;
+#ifdef RCS_PTOS_X32
+	if (previous != NIL)
+	{
+		objc_xywh(ad_tools, previous, &dirty);
+		do_redraw(rcs_view, &dirty, ad_tools, &tools);
+	}
+	if (obj != NIL)
+	{
+		objc_xywh(ad_tools, obj, &dirty);
+		do_redraw(rcs_view, &dirty, ad_tools, &tools);
+	}
+#else
+	if (previous != NIL)
+		invert_obj(ad_tools, previous, &tools);
+	if (obj != NIL)
+		invert_obj(ad_tools, obj, &tools);
+#endif
+}
+
 void hot_off(void)
 {
-	if (rcs_hot != NIL)
+	if (iconedit_flag)
 	{
-		if(iconedit_flag)
+		if (rcs_hot != NIL)
 			invert_obj(ad_itool, rcs_hot, &itool);
-		else
-		{
-			invert_obj(ad_tools, rcs_hot, &tools);
-			rcs_hot = NIL;
-		}
 	}
+	else
+		set_tool_hover(NIL);
 }
 
 void wait_tools(void)
@@ -559,6 +585,16 @@ short hndl_pop(short obj, short itool)
 	bltarea.g_y--;
 	bltarea.g_w += 2;
 	bltarea.g_h += 2;
+#ifdef RCS_PTOS_X32
+	if (!wind_update(BEG_MCTRL))
+		return (NIL);
+	if (!form_dial(FMD_START, 0, 0, 0, 0, bltarea.g_x, bltarea.g_y,
+	              bltarea.g_w, bltarea.g_h))
+	{
+		wind_update(END_MCTRL);
+		return (NIL);
+	}
+#else
 	/* where the screen under the popup is kept: bb_save() puts it on word
 	   boundaries, and a pixel is gl_nplanes bits */
 	gl_tmp.fd_nplanes = gl_nplanes;
@@ -569,6 +605,7 @@ short hndl_pop(short obj, short itool)
 	wind_update(BEG_MCTRL);		/* protection vs. buffer collisions! */
 
 	bb_save(&bltarea);
+#endif
 	objc_draw((OBJECT  *)tree, ROOT, MAX_DEPTH, 
 		bltarea.g_x, bltarea.g_y, bltarea.g_w, bltarea.g_h);
 	outline = itool ? icn_ht2pop[i].outline : rcs_ht2pop[i].outline; 
@@ -589,6 +626,8 @@ short hndl_pop(short obj, short itool)
 		sel_obj = objc_find((OBJECT  *)tree, ROOT, MAX_DEPTH, mx, my);
 		if (event & MU_BUTTON)
 			break;
+		if (sel_obj == NIL)
+			continue;
 
 		disab = GET_STATE(tree, sel_obj) & DISABLED;
 		if (!disab)
@@ -615,32 +654,59 @@ short hndl_pop(short obj, short itool)
 			break;
 	}
 
+#ifdef RCS_PTOS_X32
+	form_dial(FMD_FINISH, 0, 0, 0, 0, bltarea.g_x, bltarea.g_y,
+	          bltarea.g_w, bltarea.g_h);
+#else
 	bb_restore(&bltarea);
 	free(gl_tmp.fd_addr);
+#endif
 	wind_update(END_MCTRL);
 	return (sel_obj);
 } 
 
 static short rub_wait(GRECT *po, short *mx, short *my)
 {
-	short	down, rets[6];
+	short	event, down, rets[6];
+	short	draw = true;
 
-	graf_mouse(M_OFF, NULL);
-	gsx_xbox(po);
-	graf_mouse(M_ON, NULL);
+#ifdef RCS_PTOS_X32
+	draw = rcs_xor_begin(po->g_x, po->g_y, po->g_w, po->g_h);
+#endif
+	if (draw)
+	{
+		graf_mouse(M_OFF, NULL);
+		gsx_xbox(po);
+		graf_mouse(M_ON, NULL);
+	}
 
-	down = !(MU_BUTTON & evnt_multi(MU_BUTTON | MU_M1, 
+	event = evnt_multi(MU_BUTTON | MU_M1,
 		0x01, 0xff, 0x00, true, *mx, *my, 1, 1,
 		0, 0, 0, 0, 0, 0, 0,
 		&rets[0], &rets[1], &rets[2],
-		&rets[3], &rets[4], &rets[5]));
+		&rets[3], &rets[4], &rets[5]);
+	down = event && !(event & MU_BUTTON);
+#ifdef RCS_PTOS_X32
+	/* CUIS can deliver an earlier release while this gesture is held. */
+	if ((event & MU_BUTTON) && graf_mkstate(&rets[0], &rets[1], &rets[2], &rets[3]))
+		down = rets[2] & 1;
+#endif
 
-	*mx = rets[0];
-	*my = rets[1];
+	if (event)
+	{
+		*mx = rets[0];
+		*my = rets[1];
+	}
 
-	graf_mouse(M_OFF, NULL);
-	gsx_xbox(po);
-	graf_mouse(M_ON, NULL);
+	if (draw)
+	{
+		graf_mouse(M_OFF, NULL);
+		gsx_xbox(po);
+		graf_mouse(M_ON, NULL);
+#ifdef RCS_PTOS_X32
+		rcs_xor_end();
+#endif
+	}
 
 	return (down);
 }
@@ -666,13 +732,7 @@ void hot_dragbox(GRECT *p, GRECT *pc, short *mx, short *my, short hot)
 		if (hot)
 		{
 			over_obj = objc_find((OBJECT  *)ad_tools, ROOT, NIL, *mx, *my);
-			if (over_obj != CLIPBORD && over_obj != TRASHCAN)
-				hot_off();
-			else if (over_obj != rcs_hot)
-			{
-				hot_off();
-				invert_obj(ad_tools, rcs_hot = over_obj,&tools);
-			}
+			set_tool_hover(over_obj == CLIPBORD || over_obj == TRASHCAN ? over_obj : NIL);
 		}
 	} while (down);
 

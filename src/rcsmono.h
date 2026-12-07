@@ -18,6 +18,7 @@
 extern	short	edit_colour(void);
 
 extern	short	is_mono(const MFDB *m);
+extern	short	mono_pixel(const MFDB *m, short x, short y);
 
 /* a raster operation (the modes of vro_cpyfm) between two such images; s is
  * not used by the modes that do not read it (0 and 15) */

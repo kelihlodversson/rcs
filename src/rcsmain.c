@@ -66,6 +66,14 @@ void do_redraw(short w_handle, GRECT *dirty, long tree, GRECT *area)
 						gr_rect(BLUE, IP_4PATT, &p);
 				}
 	    		objc_draw((OBJECT  *)tree, ROOT, MAX_DEPTH, p.g_x, p.g_y, p.g_w, p.g_h);
+#ifdef RCS_PTOS_X32
+				if (tree == ad_tools && !iconedit_flag && rcs_hot != NIL)
+				{
+					objc_xywh(ad_tools, rcs_hot, &r);
+					if (rc_intersect(&p, &r))
+						gsx_invert(&r);
+				}
+#endif
 				if (tree == ad_view && tree_view() )
 					for (i = rcs_nsel; i; )
 					{
@@ -190,19 +198,17 @@ static void type_part(short sobj)
 
 static short hndl_mouse(short mx, short my)
 {
-	hot_off();
-	rcs_hot = objc_find((OBJECT  *)ad_tools, ROOT, MAX_DEPTH, mx, my);
-	if (rcs_hot == NIL)
+	short	obj = objc_find((OBJECT *)ad_tools, ROOT, MAX_DEPTH, mx, my);
+
+	if (obj == NIL)
 	{
+		set_tool_hover(NIL);
 		wait_tools();
 	}
 	else
 	{
-		wait_obj(ad_tools, rcs_hot);
-		if (GET_FLAGS(ad_tools, rcs_hot) & SELECTABLE)
-			invert_obj(ad_tools, rcs_hot, &tools);
-		else
-			rcs_hot = NIL;
+		wait_obj(ad_tools, obj);
+		set_tool_hover((GET_FLAGS(ad_tools, obj) & SELECTABLE) ? obj : NIL);
 	}
 	return (false);
 }
@@ -249,15 +255,30 @@ static void drop_part(long tree, short sobj, GRECT *d, short mx, short my, short
 	}
 }
 
-static void drag_part(long tree, short obj, GRECT *d, short mx, short my)
+static short invert_drag_source(long tree, short obj)
 {
-	hot_off();	 
+#ifdef RCS_PTOS_X32
+	if (!rcs_window_begin(rcs_view))
+		return false;
+#endif
 	if (tree == ad_pbx)
 		invert_obj(tree,obj,&pbx);
 	else if (tree == ad_tools)
 		invert_obj(tree,obj,&tools);
 	else
 		invert_obj(tree, obj, &view);
+#ifdef RCS_PTOS_X32
+	rcs_window_end();
+#endif
+	return true;
+}
+
+static void drag_part(long tree, short obj, GRECT *d, short mx, short my)
+{
+	short	highlighted;
+
+	hot_off();
+	highlighted = invert_drag_source(tree, obj);
 	graf_mouse(HAND, 0x0L);
 	objc_xywh(tree, obj, d);
 
@@ -269,12 +290,8 @@ static void drag_part(long tree, short obj, GRECT *d, short mx, short my)
 	}
 	hot_dragbox(d, &full, &mx, &my, tree == ad_view);
 	graf_mouse(ARROW, 0x0L);
-	if (tree == ad_pbx)
-		invert_obj(tree, obj,&pbx);
-	else if (tree == ad_tools)
-		invert_obj(tree, obj, &tools);
-	else
-		invert_obj(tree, obj, &view);
+	if (highlighted)
+		invert_drag_source(tree, obj);
 	wait_tools();
 }
 

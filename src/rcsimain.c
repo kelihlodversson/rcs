@@ -263,16 +263,24 @@ static void MAGNIFY(long src_mp, long dst_mp, short npix)
 /* are relative to the icon/data image. */
 void fattify(GRECT *area)
 {
-	GRECT	trans_area, *pt;
+	GRECT	region, *pt;
 	short	k, x, y, pass, passes, row_w, colours[2], pxy[8];
-	GRECT	src_area, dst_area, clip;
+	GRECT	src_area, dst_area;
+#ifndef RCS_PTOS_X32
+	GRECT	trans_area, clip;
+#endif
 	unsigned short	*dst_row;
 	static short	pixels[MAX_ICON_W * MAX_ICON_H];
 
 	if (!area)
 		pt = &scroll_fat;
 	else
-		pt = area;
+	{
+		region = *area;
+		if (!rc_intersect(&scroll_fat, &region))
+			return;
+		pt = &region;
+	}
 	row_w = (pt->g_w + 0x0f) & (~0x0f);
 
 	/* the magnified image is a one-plane image like the others: each pixel
@@ -291,10 +299,26 @@ void fattify(GRECT *area)
 	dst_area.g_y = fat_area.g_y;
 	if (area)
 	{
-		dst_area.g_x += (area->g_x - scroll_fat.g_x) << 3;
-		dst_area.g_y += (area->g_y - scroll_fat.g_y) << 3;
+		dst_area.g_x += (pt->g_x - scroll_fat.g_x) << 3;
+		dst_area.g_y += (pt->g_y - scroll_fat.g_y) << 3;
 	}
 
+#ifdef RCS_PTOS_X32
+	/* A redraw clip can exclude the small preview. Magnify the editor's
+	   bitmap instead of reading pixels back through that clip. */
+	for (y = 0; y < pt->g_h; y++)
+		for (x = 0; x < pt->g_w; x++)
+		{
+			short image_x = pt->g_x + x;
+			short image_y = pt->g_y + y;
+			short pixel = WHITE;
+			if (mono_pixel(&hold_mfdb, image_x, image_y))
+				pixel = fgcolor;
+			else if (gl_isicon && mono_pixel(&hld2_mfdb, image_x, image_y))
+				pixel = bgcolor;
+			pixels[y * pt->g_w + x] = pixel;
+		}
+#else
 	trans_area.g_w = pt->g_w;
 	trans_area.g_h = pt->g_h;
 	trans_area.g_x = pt->g_x + (gl_isicon? icn_img.g_x : dat_img.g_x);
@@ -311,6 +335,7 @@ void fattify(GRECT *area)
 		for (x = 0; x < pt->g_w; x++)
 			pixels[y * pt->g_w + x] = pixel_colour(trans_area.g_x + x, trans_area.g_y + y);
 	gsx_sclip(&clip);
+#endif
 
 	/* an icon has two colours, the one of its data and the one of its mask;
 	   an image has one; the rest is white */
@@ -1432,6 +1457,10 @@ void iconmain(void)
 			&kreturn, &bclicks);
 		wind_update(true);
 
+#ifdef RCS_PTOS_X32
+		if (!rcs_window_begin(rcs_view))
+			continue;
+#endif
 		if (ev_which & MU_MESAG)
 			done = do_fbmesag();
 		if (selecton == 3 && (ev_which & MU_TIMER))
@@ -1489,5 +1518,8 @@ void iconmain(void)
 			else
 				done = hndl_keybd(kreturn);
 		} /* if KEYBD */
+#ifdef RCS_PTOS_X32
+		rcs_window_end();
+#endif
 	} /* while */
 } 
