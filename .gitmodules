@@ -4,5 +4,5 @@
 	ignore = dirty
 [submodule "third_party/libcmini"]
 	path = third_party/libcmini
-	url = https://github.com/kelihlodversson/libcmini.git
+	url = https://github.com/kelihlodversson/ptLibc.git
 	ignore = dirty
